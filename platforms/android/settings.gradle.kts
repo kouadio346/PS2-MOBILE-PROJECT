@@ -29,6 +29,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ARMSX2"
+rootProject.name = "PS2-MOBILE-PROJECT"
 include(":app")
  

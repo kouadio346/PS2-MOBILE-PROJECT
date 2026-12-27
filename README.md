@@ -1,47 +1,51 @@
-# ARMSX2 — Native ARM64 JIT Fork of PCSX2
-[![All Platforms](https://img.shields.io/github/actions/workflow/status/ARMSX2/ARMSX2/build-all.yml?branch=master&label=All%20Platforms)](https://github.com/ARMSX2/ARMSX2/actions/workflows/build-all.yml)
+# PS2 MOBILE Ultimate
 
-ARMSX2 is a free and open-source PlayStation 2 (PS2) emulator based on PCSX2. Its purpose is to emulate the PS2's hardware, using a combination of MIPS CPU [Interpreters](<https://en.wikipedia.org/wiki/Interpreter_(computing)>), [Recompilers](https://en.wikipedia.org/wiki/Dynamic_recompilation) and a [Virtual Machine](https://en.wikipedia.org/wiki/Virtual_machine) which manages hardware states and PS2 system memory. This allows you to play PS2 games on your phone, PC, or gaming handheld, with many additional features and benefits.
+Projet Android en cours, fondé sur le moteur open source **ARMSX2**, lui-même dérivé de
+[PCSX2](https://github.com/PCSX2/pcsx2). Le dépôt conserve l’application Android existante
+et son cœur natif au lieu de remplacer l’émulation par une maquette.
 
-## Thank You
+## État
 
-The ARMSX2 team is eternally indebted to the [PCSX2 project](https://pcsx2.net) it is based on. We are so fortunate to build on their 20 years of hardcore development.
+| Domaine | Statut | Détail |
+| --- | --- | --- |
+| Phase 1 — fondations | EN COURS | Base ARMSX2 intégrée; identifiant d’application configuré. APK non compilé ici. |
+| Émulation PS2 | EN COURS | Cœur ARM64 C++ existant; aucun test sur Galaxy A05 dans cet environnement. |
+| Contrôles | EN COURS | Contrôles tactiles, mappages, skins et entrées de manettes présents dans la base. |
+| Switch TV / multijoueur demandé | NON COMMENCÉ | Le remote play existant doit être audité avant d’être considéré équivalent. |
 
-## About This Fork
+Le dépôt source examiné est [ARMSX2/ARMSX2](https://github.com/ARMSX2/ARMSX2), branche `master`,
+commit `6812270467`. Son code principal est sous GPL-3.0 (`COPYING.GPLv3`); les licences des
+dépendances et ressources tierces restent incluses dans leurs répertoires respectifs.
 
-<img width="1920" height="1080" alt="ARMSX2" src="https://github.com/user-attachments/assets/c4170730-9fc0-4e75-9c66-bb605397a6b2" />
+## Architecture réutilisée
 
-▶️ Watch: [PS2 Emulation on Android Has LEVELED UP](https://www.youtube.com/watch?v=noFBhUGmSYU) (Retro Game Corps)
+- Application Android Kotlin avec Jetpack Compose dans `platforms/android/app`.
+- Cœur PS2 C++ et pont JNI dans `platforms/android/app/src/main/cpp`, liés aux sources PCSX2.
+- Bibliothèque de jeux, import de fichiers, configuration BIOS utilisateur, cartes mémoire et
+  fonctions de sauvegarde déjà présentes dans la base amont.
+- Contrôles tactiles et gestion des entrées Android déjà implémentés (`ui/touch`, `input`); aucune
+  bibliothèque externe de manette n’est ajoutée pour l’instant.
+- Le remote play amont est une session à deux appareils : l’hôte émule et diffuse vidéo/audio,
+  le client reçoit le flux et joue en P2 via WebRTC. La connexion utilise la découverte réseau
+  local ou un code échangé manuellement; le débit local est fixe, le débit en ligne s’adapte.
+- Ce n’est pas encore le mode demandé : récepteur TV sans rôle de manette, hôte affichant P1, ni
+  sessions avec trois téléphones supplémentaires ne sont établis par cette fonction. La
+  dépendance WebRTC 1.3.10 est déjà dans le catalogue Gradle; aucune dépendance n’a été ajoutée.
 
-The upstream PCSX2 project ships an ARM64 *interpreter* build for ARM, but its high-performance **JIT recompilers** (EE, IOP, VU0, VU1, and vtlb fast memory) are x86-64 only. 
+## Construire l’application Android
 
-**This fork exists to close that gap.** The goal is to preserve the correctness features of 20 years of PCSX2 development, while generating the fastest native ARM performance possible.
+Installer un JDK, Android SDK/NDK et CMake compatibles avec les versions épinglées dans
+`platforms/android/app/build.gradle.kts` et `platforms/android/gradle/libs.versions.toml`, puis :
 
-**Current status:**
-- ✅ EE, VU (COP2, mVU, VU1), IOP jits fully complete with extensive unit test framework
-- ✅ Enhanced interpreter with no known accuracy divergence tested against real ps2 hardware
-- ✅ hardware-accurate floating point emulation in jit
-- ✅ hardware-accurate software renderer
-- ✅ Custom Adreno and Mali drivers with corresponding renderer backend
+```sh
+cd platforms/android
+./gradlew :app:assembleGithubDebug
+```
 
-### Why LLMs / AI Were Used
+L’identifiant par défaut est `com.ps2mobile.app` et le nom affiché est « PS2 MOBILE Ultimate ».
+L’application exige le BIOS extrait par l’utilisateur de sa propre console; aucun BIOS ni jeu
+commercial n’est fourni.
 
-Our development team has seasoned developers with previous compiler experience, credits on shipped PS2 games, and contributions to many emulators for other platforms.
-However, we still use AI for development. Our goal is to produce the best emulator we can *by any means*. We are sensitive to the political issues surrounding AI, and we do not want our usage to be considered as a blanket endorsement of the technology.
-Still, we're just too passionate about making a good emulator to not use every tool at our disposal, even if it makes us look worse in the eyes of some. This isn't about us, it's about the emulator.
-
-## System Requirements
-
-ARMSX2 targets ARM64 across desktop (macOS, Windows, Linux) and mobile (Android, iOS/iPadOS), all from the single shared core. See [System Requirements](https://armsx2.net/docs/system-requirements) for details, and the [ARMSX2 docs](https://armsx2.net/docs/) for setup guides.
-
-Please note that a BIOS dump from a legitimately-owned PS2 console is required to use the emulator. See [Dumping your BIOS](https://armsx2.net/docs/dumping-bios) and [Importing your BIOS](https://armsx2.net/docs/importing-bios).
-
-## PINE
-
-The [PINE wire protocol](PINE.md) describes how to connect a client, send ordinary commands and use the optional debugger for inspection, stepping and checkpoint replay.
-
-## Building
-
-Check out our [github actions](https://github.com/ARMSX2/ARMSX2/actions/workflows/build-all.yml) for the latest build recipe
-
-Check out our [Google Play release](https://play.google.com/store/apps/details?id=come.nanodata.armsx2&hl=en_US)
+Le Galaxy A05 (Helio G85 / Mali-G52 MC2) est l’appareil de référence, pas une garantie de fluidité :
+les performances et la compatibilité doivent être mesurées jeu par jeu. Aucune compilation APK ni
+validation sur appareil n’a été réalisée dans cette session.
