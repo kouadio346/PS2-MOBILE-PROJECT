@@ -53,12 +53,10 @@ jobs:
         shell: bash
         run: |
           set +o pipefail
-          yes | sdkmanager --channel=3 --install \
-            "platforms;android-37" \
+          yes | sdkmanager --install \
             "ndk;29.0.14206865" \
             "cmake;3.31.6" >/dev/null
           set -o pipefail
-          sdkmanager --list_installed | grep -F "platforms;android-37"
           sdkmanager --list_installed | grep -F "ndk;29.0.14206865"
           sdkmanager --list_installed | grep -F "cmake;3.31.6"
 

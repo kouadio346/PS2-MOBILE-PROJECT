@@ -30,9 +30,11 @@ dépendances et ressources tierces restent incluses dans leurs répertoires resp
   licence Android/WebRTC sont dans `app/src/main/assets/licenses/android.html` (Stream wrapper
   Apache-2.0, libwebrtc BSD). Aucune dépendance nouvelle n’a été ajoutée.
 - Le commentaire d’en-tête du CMake Android amont indique lui-même que cette entrée n’a pas été
-  compilée contre un NDK Android réel. Ici, le build a également été bloqué avant configuration :
-  téléchargement du JDK 21 épinglé refusé par `api.foojay.io`; aucun SDK/NDK ni appareil n’est
-  installé. Le résultat est donc **non validé**, pas un build réussi.
+  compilée contre un NDK Android réel. Le workflow amont a néanmoins validé son job Android APK
+  pour le commit audité `68122704675408cfb032120f91aada0998003a91` (run 52063928271). Le build local
+  de ce projet reste bloqué avant configuration : téléchargement du JDK 21 épinglé refusé par
+  `api.foojay.io`; aucun SDK/NDK ni appareil n’est installé. Les modifications d’identité du projet
+  ne sont donc pas encore **validées** par une compilation de ce dépôt.
 
 ### Comparatif des contrôles open source
 
@@ -90,9 +92,11 @@ cd platforms/android
 ./gradlew :app:assembleGithubDebug
 ```
 
-Le workflow `.github/workflows/android-debug.yml` installe les versions SDK/NDK épinglées,
-construit l’APK debug et exécute les tests unitaires Kotlin. Son premier résultat GitHub Actions
-reste à vérifier.
+Le workflow `.github/workflows/android-debug.yml` installe le NDK/CMake épinglés, laisse Gradle
+résoudre le compile SDK, construit l’APK debug et exécute les tests unitaires Kotlin. La tentative
+GitHub Actions 52150573005 a échoué avant compilation, car `sdkmanager` ne trouvait pas
+`platforms;android-37`. La CI a été corrigée pour ne plus installer cette plateforme explicitement;
+le résultat du nouveau run reste à vérifier.
 
 L’identifiant par défaut est `com.ps2mobile.app` et le nom affiché est « PS2 MOBILE ».
 L’application exige le BIOS extrait par l’utilisateur de sa propre console; aucun BIOS ni jeu
