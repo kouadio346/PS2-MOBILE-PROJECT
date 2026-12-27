@@ -206,7 +206,6 @@ class TvReceiverSession(
         }
         peer = pc
         pc.setRemoteDescription(object : SdpObserver {
-            override fun onCreateSuccess(description: SessionDescription) {}
             override fun onSetSuccess() {
                 pc.createAnswer(object : SdpObserver {
                     override fun onCreateSuccess(description: SessionDescription) {
