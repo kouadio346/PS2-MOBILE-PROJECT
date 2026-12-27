@@ -1,6 +1,6 @@
 # PS2 MOBILE Ultimate
 
-Projet Android en cours, fondé sur le moteur open source **ARMSX2**, lui-même dérivé de
+Écosystème Android en cours, fondé sur le moteur open source **ARMSX2**, lui-même dérivé de
 [PCSX2](https://github.com/PCSX2/pcsx2). Le dépôt conserve l’application Android existante
 et son cœur natif au lieu de remplacer l’émulation par une maquette.
 
@@ -8,14 +8,39 @@ et son cœur natif au lieu de remplacer l’émulation par une maquette.
 
 | Domaine | Statut | Détail |
 | --- | --- | --- |
-| Phase 1 — fondations | EN COURS | Base ARMSX2 intégrée; identifiant d’application configuré. APK non compilé ici. |
+| Phase 1 — audit/fondations | EN COURS | Audit de l’app et du réseau commencé; base ARMSX2 intégrée. APK non compilé ici. |
 | Émulation PS2 | EN COURS | Cœur ARM64 C++ existant; aucun test sur Galaxy A05 dans cet environnement. |
 | Contrôles | EN COURS | Contrôles tactiles, mappages, skins et entrées de manettes présents dans la base. |
-| Switch TV / multijoueur demandé | NON COMMENCÉ | Le remote play existant doit être audité avant d’être considéré équivalent. |
+| PS2 MOBILE téléphone | EN COURS | Base réutilisée, identifiant `com.ps2mobile.app`; pas encore validée localement. |
+| PS2 MOBILE TV (`com.ps2mobile.tv`) | NON COMMENCÉ | Aucun module ou APK TV n’est encore livré. |
+| Switch TV / multijoueur 4 joueurs | NON COMMENCÉ | Le remote play existant ne satisfait pas ces scénarios. |
 
 Le dépôt source examiné est [ARMSX2/ARMSX2](https://github.com/ARMSX2/ARMSX2), branche `master`,
 commit `6812270467`. Son code principal est sous GPL-3.0 (`COPYING.GPLv3`); les licences des
 dépendances et ressources tierces restent incluses dans leurs répertoires respectifs.
+
+## Résultats de l’audit technique
+
+- Le cœur partagé est dans `pcsx2/` et `common/`; le point d’entrée natif Android est
+  `platforms/android/app/src/main/cpp/native-lib.cpp`, relié par JNI. CMake Android réutilise ces
+  sources du dépôt au lieu d’un second cœur.
+- Configuration amont épinglée : Gradle 9.4.1, Android Gradle Plugin 9.2.1, Kotlin/Compose
+  Compiler 2.4.0, compile/target SDK 37, min SDK 26, NDK 29.0.14206865, ABI `arm64-v8a`.
+- WebRTC est déjà une dépendance (`io.getstream:stream-webrtc-android:1.3.10`); les notices de
+  licence Android/WebRTC sont dans `app/src/main/assets/licenses/android.html`. Aucune dépendance
+  nouvelle n’a été ajoutée.
+- Le commentaire d’en-tête du CMake Android amont indique lui-même que cette entrée n’a pas été
+  compilée contre un NDK Android réel. Ici, le build a également été bloqué avant configuration :
+  téléchargement du JDK 21 épinglé refusé par `api.foojay.io`; aucun SDK/NDK ni appareil n’est
+  installé. Le résultat est donc **non validé**, pas un build réussi.
+
+### Comparatif des contrôles open source
+
+| Option examinée | Licence / code | Décision |
+| --- | --- | --- |
+| Contrôles ARMSX2 | GPL-3.0; Compose, profils tactiles persistés, édition de position/taille, mappages par jeu, manettes Android, vibration et routage multitap natif | **Réutiliser** : déjà intégré au moteur et couvre le besoin sans nouvelle dépendance. |
+| [Moonlight Android](https://github.com/moonlight-stream/moonlight-android) | GPL-3.0; `VirtualController` / `VirtualControllerElement` sont des vues liées à son `ControllerHandler` et au protocole GameStream | Ne pas copier : UI non autonome et mauvais protocole; utile comme comparaison, mais redondant. |
+| [RetroArch](https://github.com/libretro/RetroArch) | GPL-3.0; overlays C liés à l’API libretro | Ne pas copier : autre architecture d’entrée et pas de gain face aux contrôles Compose existants. |
 
 ## Architecture réutilisée
 
@@ -28,9 +53,22 @@ dépendances et ressources tierces restent incluses dans leurs répertoires resp
 - Le remote play amont est une session à deux appareils : l’hôte émule et diffuse vidéo/audio,
   le client reçoit le flux et joue en P2 via WebRTC. La connexion utilise la découverte réseau
   local ou un code échangé manuellement; le débit local est fixe, le débit en ligne s’adapte.
+- En LAN, ARMSX2 découvre le service `_armsx2rp._tcp`; son protocole a une seule manette distante
+  (P2). Le code de lobby à six caractères utilise un service Cloudflare, donc dépend d’Internet.
+  Il ne fournit pas le pairage local hors ligne, le rôle TV sans manette, ni les P3/P4.
 - Ce n’est pas encore le mode demandé : récepteur TV sans rôle de manette, hôte affichant P1, ni
   sessions avec trois téléphones supplémentaires ne sont établis par cette fonction. La
   dépendance WebRTC 1.3.10 est déjà dans le catalogue Gradle; aucune dépendance n’a été ajoutée.
+
+## Applications cibles
+
+- Téléphone : application Android existante, nom « PS2 MOBILE », `applicationId` par défaut
+  `com.ps2mobile.app`.
+- Télévision : application Android TV/Google TV distincte, nom « PS2 MOBILE TV », package
+  `com.ps2mobile.tv`; **pas encore créée**. Elle ne devra inclure aucune bibliothèque native
+  d’émulation.
+- Le code est actuellement dans un seul module Android `:app`; la séparation `phone-app`, `tv-app`
+  et `shared` devra se faire sans casser le cœur JNI ni la réception WebRTC existante.
 
 ## Construire l’application Android
 
@@ -42,7 +80,7 @@ cd platforms/android
 ./gradlew :app:assembleGithubDebug
 ```
 
-L’identifiant par défaut est `com.ps2mobile.app` et le nom affiché est « PS2 MOBILE Ultimate ».
+L’identifiant par défaut est `com.ps2mobile.app` et le nom affiché est « PS2 MOBILE ».
 L’application exige le BIOS extrait par l’utilisateur de sa propre console; aucun BIOS ni jeu
 commercial n’est fourni.
 
