@@ -27,8 +27,8 @@ dépendances et ressources tierces restent incluses dans leurs répertoires resp
 - Configuration amont épinglée : Gradle 9.4.1, Android Gradle Plugin 9.2.1, Kotlin/Compose
   Compiler 2.4.0, compile/target SDK 37, min SDK 26, NDK 29.0.14206865, ABI `arm64-v8a`.
 - WebRTC est déjà une dépendance (`io.getstream:stream-webrtc-android:1.3.10`); les notices de
-  licence Android/WebRTC sont dans `app/src/main/assets/licenses/android.html`. Aucune dépendance
-  nouvelle n’a été ajoutée.
+  licence Android/WebRTC sont dans `app/src/main/assets/licenses/android.html` (Stream wrapper
+  Apache-2.0, libwebrtc BSD). Aucune dépendance nouvelle n’a été ajoutée.
 - Le commentaire d’en-tête du CMake Android amont indique lui-même que cette entrée n’a pas été
   compilée contre un NDK Android réel. Ici, le build a également été bloqué avant configuration :
   téléchargement du JDK 21 épinglé refusé par `api.foojay.io`; aucun SDK/NDK ni appareil n’est
@@ -53,9 +53,19 @@ dépendances et ressources tierces restent incluses dans leurs répertoires resp
 - Le remote play amont est une session à deux appareils : l’hôte émule et diffuse vidéo/audio,
   le client reçoit le flux et joue en P2 via WebRTC. La connexion utilise la découverte réseau
   local ou un code échangé manuellement; le débit local est fixe, le débit en ligne s’adapte.
+- ARMSX2 possède aussi `TvRemoteActivity` pour piloter le jeu affiché sur un écran externe connecté
+  au téléphone, et `SecondScreen` pour des statistiques sur un second écran Android. Ni l’un ni
+  l’autre n’est une application réceptrice TV sur réseau.
 - En LAN, ARMSX2 découvre le service `_armsx2rp._tcp`; son protocole a une seule manette distante
   (P2). Le code de lobby à six caractères utilise un service Cloudflare, donc dépend d’Internet.
   Il ne fournit pas le pairage local hors ligne, le rôle TV sans manette, ni les P3/P4.
+- Le flux amont limite l’image à 1280×720; il utilise H.264 matériel quand disponible, avec VP8 en
+  repli. Le débit Wi-Fi local est actuellement fixe à 10 Mbit/s; celui du mode en ligne varie de
+  1 à 12 Mbit/s. La capacité de décodage et la qualité TV doivent être vérifiées sur chaque modèle.
+- La signalisation locale est du JSON sur TCP; l’hôte demande une approbation de la personne qui
+  rejoint, mais cela ne remplace pas une authentification cryptographique. La nouvelle association
+  locale devra ajouter des secrets de session à durée limitée. En ligne, STUN/UPnP est utilisé et
+  aucun relais TURN n’est intégré : certaines topologies réseau ne peuvent donc pas se connecter.
 - Ce n’est pas encore le mode demandé : récepteur TV sans rôle de manette, hôte affichant P1, ni
   sessions avec trois téléphones supplémentaires ne sont établis par cette fonction. La
   dépendance WebRTC 1.3.10 est déjà dans le catalogue Gradle; aucune dépendance n’a été ajoutée.
@@ -79,6 +89,10 @@ Installer un JDK, Android SDK/NDK et CMake compatibles avec les versions épingl
 cd platforms/android
 ./gradlew :app:assembleGithubDebug
 ```
+
+Le workflow `.github/workflows/android-debug.yml` installe les versions SDK/NDK épinglées,
+construit l’APK debug et exécute les tests unitaires Kotlin. Son premier résultat GitHub Actions
+reste à vérifier.
 
 L’identifiant par défaut est `com.ps2mobile.app` et le nom affiché est « PS2 MOBILE ».
 L’application exige le BIOS extrait par l’utilisateur de sa propre console; aucun BIOS ni jeu
