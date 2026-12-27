@@ -26,6 +26,17 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.concurrent.thread
 
+private open class TvSdpObserver(
+    private val onCreate: (SessionDescription) -> Unit = {},
+    private val onSet: () -> Unit = {},
+    private val onFailure: (String) -> Unit = {},
+) : SdpObserver {
+    override fun onCreateSuccess(description: SessionDescription) = onCreate(description)
+    override fun onSetSuccess() = onSet()
+    override fun onCreateFailure(error: String?) = onFailure(error ?: "create failed")
+    override fun onSetFailure(error: String?) = onFailure(error ?: "set failed")
+}
+
 class TvReceiverSession(
     private val context: Context,
     private val renderer: SurfaceViewRenderer,
@@ -205,30 +216,31 @@ class TvReceiverSession(
             return
         }
         peer = pc
-        pc.setRemoteDescription(object : SdpObserver {
-            override fun onSetSuccess() {
-                pc.createAnswer(object : SdpObserver {
-                    override fun onCreateSuccess(description: SessionDescription) {
-                        pc.setLocalDescription(object : SdpObserver {
-                            override fun onSetSuccess() {
-                                answerReady = true
-                                main.postDelayed({ sendAnswerIfReady(onAnswer) }, 4_000)
-                            }
-                            override fun onSetFailure(error: String?) {}
-                            override fun onCreateSuccess(description: SessionDescription) {}
-                            override fun onCreateFailure(error: String?) {}
-                        }, description)
-                    }
-                    override fun onSetSuccess() {}
-                    override fun onSetFailure(error: String?) {}
-                    override fun onCreateSuccess(description: SessionDescription) {}
-                    override fun onCreateFailure(error: String?) {}
-                }, MediaConstraints())
-            }
-            override fun onSetFailure(error: String?) { main.post { onStatus("Échec de la négociation vidéo") } }
-            override fun onCreateSuccess(description: SessionDescription) {}
-            override fun onCreateFailure(error: String?) {}
-        }, SessionDescription(SessionDescription.Type.OFFER, offerSdp))
+        pc.setRemoteDescription(
+            TvSdpObserver(
+                onSet = {
+                    pc.createAnswer(
+                        TvSdpObserver(
+                            onCreate = { description ->
+                                pc.setLocalDescription(
+                                    TvSdpObserver(
+                                        onSet = {
+                                            answerReady = true
+                                            main.postDelayed({ sendAnswerIfReady(onAnswer) }, 4_000)
+                                        },
+                                    ),
+                                    description,
+                                )
+                            },
+                            onFailure = { main.post { onStatus("Échec de la création de la réponse") } },
+                        ),
+                        MediaConstraints(),
+                    )
+                },
+                onFailure = { main.post { onStatus("Échec de la négociation vidéo") } },
+            ),
+            SessionDescription(SessionDescription.Type.OFFER, offerSdp),
+        )
     }
 
     private fun sendAnswerIfReady(onAnswer: (JSONObject) -> Unit) {
