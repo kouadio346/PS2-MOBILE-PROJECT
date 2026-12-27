@@ -12,8 +12,8 @@ et son cœur natif au lieu de remplacer l’émulation par une maquette.
 | Émulation PS2 | EN COURS | Cœur ARM64 C++ existant; aucun test sur Galaxy A05 dans cet environnement. |
 | Contrôles | EN COURS | Contrôles tactiles, mappages, skins et entrées de manettes présents dans la base. |
 | PS2 MOBILE téléphone | EN COURS | Base réutilisée, identifiant `com.ps2mobile.app`; pas encore validée localement. |
-| PS2 MOBILE TV (`com.ps2mobile.tv`) | NON COMMENCÉ | Aucun module ou APK TV n’est encore livré. |
-| Switch TV / multijoueur 4 joueurs | NON COMMENCÉ | Le remote play existant ne satisfait pas ces scénarios. |
+| PS2 MOBILE TV (`com.ps2mobile.tv`) | EN COURS | Module Android TV indépendant ajouté; découverte LAN, code numérique et réception WebRTC à compiler puis tester. |
+| Switch TV / multijoueur 4 joueurs | EN COURS | Le téléphone hôte reconnaît désormais le rôle `tv` pour démarrer automatiquement le flux sans activer P2. Multitap P2-P4 reste à étendre. |
 
 Le dépôt source examiné est [ARMSX2/ARMSX2](https://github.com/ARMSX2/ARMSX2), branche `master`,
 commit `6812270467`. Son code principal est sous GPL-3.0 (`COPYING.GPLv3`); les licences des
@@ -76,9 +76,9 @@ dépendances et ressources tierces restent incluses dans leurs répertoires resp
 
 - Téléphone : application Android existante, nom « PS2 MOBILE », `applicationId` par défaut
   `com.ps2mobile.app`.
-- Télévision : application Android TV/Google TV distincte, nom « PS2 MOBILE TV », package
-  `com.ps2mobile.tv`; **pas encore créée**. Elle ne devra inclure aucune bibliothèque native
-  d’émulation.
+- Télévision : module Android TV indépendant `:tv-app`, nom « PS2 MOBILE TV », package
+  `com.ps2mobile.tv`. Il ne contient aucun cœur natif d’émulation. Il découvre les hôtes ARMSX2,
+  accepte les codes de lobby et reçoit la piste vidéo WebRTC avec l’audio PCM en canal de données.
 - Le code est actuellement dans un seul module Android `:app`; la séparation `phone-app`, `tv-app`
   et `shared` devra se faire sans casser le cœur JNI ni la réception WebRTC existante.
 

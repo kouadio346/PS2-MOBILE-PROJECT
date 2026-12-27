@@ -31,4 +31,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "PS2-MOBILE-PROJECT"
 include(":app")
+include(":tv-app")
  

@@ -78,3 +78,13 @@ jobs:
 
       - name: Run Kotlin unit tests
         run: ./gradlew :app:testGithubDebugUnitTest --stacktrace
+
+      - name: Build Android TV debug APK
+        run: ./gradlew :tv-app:assembleDebug --stacktrace
+
+      - name: Upload Android TV debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: ps2-mobile-tv-debug-arm64
+          path: platforms/android/tv-app/build/outputs/apk/github/debug/*.apk
+          if-no-files-found: error

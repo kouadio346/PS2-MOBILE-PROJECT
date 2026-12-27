@@ -357,6 +357,7 @@ private class HostSession(
     @Volatile
     private var opusAudio = false
     private var viewer = "?"
+    private var roleTv = false
 
     // Sent to the friend with the offer, so both devices' Discord status carry the same party and
     // Discord shows them as one remote play session.
@@ -562,6 +563,7 @@ private class HostSession(
                     return
                 }
                 viewer = message.optString("name").ifBlank { "?" }.take(40)
+                roleTv = message.optString("role") == "tv"
                 qos = message.optBoolean("qos")
                 RemotePlayHost.report(RemotePlayHost.Status.Connecting(viewer))
                 offer()
@@ -679,8 +681,16 @@ private class HostSession(
             PeerConnection.PeerConnectionState.CONNECTED -> {
                 connectedOnce = true
                 main.removeCallbacks(connectTimeout)
-                // The first time, the host is asked; after a reconnect, streaming carries on.
-                if (approved) startStreaming() else ask()
+                // A TV receiver is not a pad player: it is approved automatically and never
+                // opens the in-game P2 approval dialog. Phones remain P2 viewers and are still asked.
+                if (roleTv) {
+                    approved = true
+                    startStreaming()
+                } else if (approved) {
+                    startStreaming()
+                } else {
+                    ask()
+                }
             }
             // Before the first connection, a failure can still recover once the friend's side
             // starts answering; the connect timeout decides. After it, failed means gone.
@@ -700,8 +710,8 @@ private class HostSession(
             return
         }
         streaming = true
-        // Port 2 gets a pad now, if it had none: the friend is player 2 from here.
-        RemotePlayCore.hostPlayer2(true)
+        // A phone viewer adds player 2 to the Multitap; a TV receiver adds no pad.
+        RemotePlayCore.hostPlayer2(!roleTv)
 
         // The frame rate and the resolution never change; a tight network only softens the picture.
         // Each resolution switch by WebRTC's adaptation restarts the encoder here and the decoder
