@@ -96,8 +96,10 @@ Le workflow `.github/workflows/android-debug.yml` laisse Gradle résoudre le com
 en parallèle les jobs téléphone et TV. Le build téléphone plafonne les workers Gradle et CMake
 pour limiter la pression mémoire/CPU; le job TV ne compile pas le cœur natif. Le run
 `52174703707` a échoué après 65 minutes avec l’annotation GitHub « hosted runner lost communication
-with the server »; aucun log de compilation n’a été conservé, donc aucune erreur de source n’a été
-confirmée. Le nouveau workflow et les limites de ressources restent à revalider.
+with the server »; aucun log de compilation n’a été conservé. Le run parallèle `52183764077` a
+ensuite identifié une référence d’icône Android TV vers une ressource mipmap inexistante; elle a
+été redirigée vers le drawable présent dans le module. Le prochain run doit confirmer le build des
+deux APK.
 
 L’identifiant par défaut est `com.ps2mobile.app` et le nom affiché est « PS2 MOBILE ».
 L’application exige le BIOS extrait par l’utilisateur de sa propre console; aucun BIOS ni jeu
