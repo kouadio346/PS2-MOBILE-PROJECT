@@ -92,11 +92,12 @@ cd platforms/android
 ./gradlew :app:assembleGithubDebug
 ```
 
-Le workflow `.github/workflows/android-debug.yml` installe le NDK/CMake épinglés, laisse Gradle
-résoudre le compile SDK, construit l’APK debug et exécute les tests unitaires Kotlin. La tentative
-GitHub Actions 52150573005 a échoué avant compilation, car `sdkmanager` ne trouvait pas
-`platforms;android-37`. La CI a été corrigée pour ne plus installer cette plateforme explicitement;
-le résultat du nouveau run reste à vérifier.
+Le workflow `.github/workflows/android-debug.yml` laisse Gradle résoudre le compile SDK et exécute
+en parallèle les jobs téléphone et TV. Le build téléphone plafonne les workers Gradle et CMake
+pour limiter la pression mémoire/CPU; le job TV ne compile pas le cœur natif. Le run
+`52174703707` a échoué après 65 minutes avec l’annotation GitHub « hosted runner lost communication
+with the server »; aucun log de compilation n’a été conservé, donc aucune erreur de source n’a été
+confirmée. Le nouveau workflow et les limites de ressources restent à revalider.
 
 L’identifiant par défaut est `com.ps2mobile.app` et le nom affiché est « PS2 MOBILE ».
 L’application exige le BIOS extrait par l’utilisateur de sa propre console; aucun BIOS ni jeu
